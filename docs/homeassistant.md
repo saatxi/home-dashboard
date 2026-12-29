@@ -4,7 +4,7 @@ El kiosk obre directament un dashboard de Home Assistant (HA). No cal cap servid
 
 | Fase | Camí | URL del kiosk | Estat |
 |---|---|---|---|
-| 1. Desenvolupament | USB, amb `scripts/ha-tunnel.sh` | `http://127.0.0.1:8123/marc-fotos` | la pantalla de login es veu bé al marc (2026-12-29) |
+| 1. Desenvolupament | USB, amb `scripts/ha-tunnel.sh` | `http://127.0.0.1:8123/marc-fotos` | funciona al marc (2026-12-29) |
 | 2. Definitiu | Wi-Fi sense internet | `http://192.168.1.202/marc-fotos` | pendent |
 
 HA escolta al **port 80** de `192.168.1.202`, no al 8123. Al marc fem servir la IP i no `homeassistant.local`.
@@ -34,7 +34,15 @@ adb shell am start -n local.homedashboard.kiosk/.MainActivity --es url "http://1
 adb logcat -s HomeDashboard chromium
 ```
 
-Entreu un cop amb l'usuari `marc-fotos`, amb «Mantenir la sessió» marcat. Després, al perfil de l'usuari i **des del marc**, activeu *Amaga sempre la barra lateral* (es desa per dispositiu).
+Entreu un cop amb l'usuari `marc-fotos`, amb «Mantenir la sessió» marcat.
+
+### Només el dashboard del marc
+
+- **Mòdul [kiosk-mode](https://github.com/NemesisRE/kiosk-mode)** (v16.1.0, instal·lat des del Marketplace de HA): treu la capçalera i la barra lateral. Es configura a `kiosk_mode` → `user_settings` del dashboard i només s'aplica a l'usuari pel seu **nom visible** («Marc fotos android»), no pel nom d'accés: si el canvieu, torna a sortir la barra. Mireu-ne la compatibilitat abans d'actualitzar HA.
+- **Perfil de l'usuari → Aspecte:** «Marc» és el panell per defecte i la resta d'elements de la barra lateral estan amagats. Va lligat al compte.
+- **Perfil → Aquest navegador:** *Amaga sempre la barra lateral*. Es desa al dispositiu i es perd en canviar d'URL.
+
+Això amaga la resta de HA, però no la bloqueja. Per entrar al perfil des del marc, obriu el dashboard amb `?disable_km` al final de la URL.
 
 - `adb reverse` només admet ports del mateix PC: per això l'script hi afegeix un reenviador TCP (`scripts/tcp-forward.py`). No el canvieu per un proxy HTTP: HA rebutja `X-Forwarded-For` de proxies no declarats.
 - El túnel va a uns 120 KB/s (mesurat el 2026-12-29). La primera càrrega és lenta; després hi ha la memòria cau.

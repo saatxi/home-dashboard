@@ -5,7 +5,7 @@ El kiosk (`local.homedashboard.kiosk`) és una app mínima amb un WebView a pant
 ## Kiosk
 
 ```bash
-scripts/build-kiosk.sh                         # genera kiosk/build/kiosk.apk
+ANDROID_HOME=~/Android/Sdk scripts/build-kiosk.sh   # genera kiosk/build/kiosk.apk
 adb install -r kiosk/build/kiosk.apk
 adb shell pm enable local.homedashboard.kiosk/.Home
 adb shell cmd package set-home-activity local.homedashboard.kiosk/.Home   # espereu uns 30 s abans de reiniciar
@@ -14,11 +14,11 @@ adb shell cmd package set-home-activity local.homedashboard.kiosk/.Home   # espe
 - **Canviar la URL** (es desa): `adb shell am start -n local.homedashboard.kiosk/.MainActivity --es url "<URL>"`. Amb `--es url ""` torna a la pàgina empaquetada (rellotge i prova del tàctil).
 - **Logs:** `adb logcat -s HomeDashboard chromium`
 - **Només navega dins de l'origen de la URL:** la resta d'enllaços es bloquegen.
-- **Si el servidor no respon,** mostra «Esperant el servidor…» i ho torna a provar cada 5 s.
-- **Si mor el renderitzador,** recrea el WebView. A partir de 3 morts en 10 minuts espera 1, 2, 4… fins a 30 minuts. També recarrega la pàgina cada 24 h.
+- **Si el servidor no respon o dona un error 5xx,** mostra «Esperant el servidor…» i ho torna a provar cada 5 s. També recarrega la pàgina cada 24 h.
+- **Si el kiosk mor,** Android el torna a engegar en 1 o 2 s, perquè és el HOME. En aquest marc, amb poca RAM, el renderitzador corre dins del mateix procés i, si falla, mor tota l'app. La recuperació del renderitzador que té el codi només actua en dispositius que l'executen a part.
 - **Desfer:** `adb uninstall local.homedashboard.kiosk` i `scripts/harden.sh revert uhale`. Es perden la URL i la sessió de HA.
 
-> **Pendent (2026-12-29):** el marc encara porta la versió del 8 de novembre, sense la recuperació del renderitzador, la recàrrega diària ni el reintent en errors HTTP 5xx. Cal compilar i instal·lar l'actual.
+El marc porta la versió **0.4** des del 2026-12-29. Conserveu `~/.android/debug.keystore`: amb una altra clau, `adb install -r` falla i cal desinstal·lar el kiosk, que esborra la URL i la sessió de HA. És el que va passar amb la 0.3 (còpia a `backups/kiosk/`), signada amb una clau que ja no tenim.
 
 ## WebView
 
@@ -43,8 +43,9 @@ scripts/soak.sh --minutes 480 --label ha-night
 
 El resultat va a `diagnostics/soak-<data>-<etiqueta>/`. Criteris:
 
-- 0 morts del renderitzador i 0 processos morts per falta de memòria.
-- `MemAvailable` mínim ≥ 100 MB (el marc té 1 GB de RAM) i PSS sense tendència creixent.
-- Les captures mostren la pàgina sencera i amb dades actuals.
+- 0 morts del renderitzador, 0 reinicis del kiosk i 0 errors de càrrega.
+- `MemAvailable` mínim ≥ 100 MB (el marc té 1 GB de RAM).
 
-Amb el WebView 156, les proves de novembre de 2026 amb altres dashboards (fins a 8 h) no van tenir cap mort: `MemAvailable` mínim de 323 MB i PSS màxim de 318 MB. Amb Home Assistant, la primera prova de 2 h és en marxa.
+El `SUMMARY.txt` els comprova. A mà cal mirar que les captures mostrin la pàgina sencera i amb dades actuals, i que el PSS no creixi.
+
+Amb el WebView 156, les proves de novembre de 2026 amb altres dashboards (fins a 8 h) no van tenir cap mort: `MemAvailable` mínim de 323 MB i PSS màxim de 318 MB. Amb Home Assistant, la prova de 2 h del 2026-12-29 (kiosk 0.3) tampoc: `MemAvailable` mínim de 341 MB i PSS estable, amb un màxim de 270 MB. Falta la de 8 h.

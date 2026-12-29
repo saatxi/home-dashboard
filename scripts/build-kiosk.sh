@@ -100,7 +100,7 @@ build() {
     "${BUILD_TOOLS}/aapt2" link -o "${WORK_DIR}/base.apk" -I "${PLATFORM_JAR}" \
         --manifest AndroidManifest.xml -A assets "${WORK_DIR}/res.zip" \
         --java "${WORK_DIR}/gen" --min-sdk-version 23 --target-sdk-version 28 \
-        --version-code 3 --version-name 0.3
+        --version-code 4 --version-name 0.4
 
     # -Xlint:-options: sense l'avís de 'source 8 obsolet'. Si javac falla, set -e atura la construcció.
     javac -nowarn -Xlint:-options -source 8 -target 8 -classpath "${PLATFORM_JAR}" -d "${WORK_DIR}/classes" \

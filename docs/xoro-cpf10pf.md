@@ -23,8 +23,12 @@ Detalls de com s'ha obtingut: [wsl-setup.md](wsl-setup.md) i `scripts/identify.s
 ## Coincideix amb la referència
 Maquinari `sun50iw10p1`, Android 10 `eng`, ADB root d'origen, `su` setuid, 32 GB d'eMMC i el disseny de particions (`bootloader` … `UDISK`).
 
+## Comprovat més tard
+- 1 GB de RAM: les proves amb el WebView 156 no baixen de 323 MB disponibles ([kiosk.md](kiosk.md#proves-destabilitat)).
+- El rellotge ha arrencat amb data de gener de 2026 (la de la build) diverses vegades.
+
 ## Per comprovar a la referència (no verificat al nostre marc)
-- Uhale (`com.zeasn.frame`) i `com.example` envien dades: no connecteu el marc a internet encara.
+- Uhale (`com.zeasn.frame`) i `com.example` envien dades: per això estan desactivats i el marc no surt a internet.
 - Capçalera FAT16 de `bootloader` inconsistent: no el munteu al marc.
-- 1 GB de RAM, Wi-Fi Realtek RTL8189FS (només 2,4 GHz, sense WPA3), ranura microSD, sense sensor de llum.
-- Suspensió trencada amb Wi-Fi i rellotge sense RTC (són problemes descrits a la referència, que cal provar abans de dependre'n).
+- Wi-Fi Realtek RTL8189FS: només 2,4 GHz i sense WPA3.
+- Suspensió trencada quan només hi ha Wi-Fi: caldrà provar-ho en treure el cable USB.

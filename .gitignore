@@ -8,15 +8,9 @@
 *.bin
 __pycache__/
 /kiosk/build/
-/dashboard/data/data.json
-/server/.venv/
-/server/config.json
-/server/tasks.txt
 *.apk
 *.jks
 *.keystore
 *.p12
 # Conté les entitats de casa
 /services/homeassistant/marc-fotos.yaml
-/services/homescreens/data/
-/services/homescreens/backgrounds/

@@ -46,7 +46,7 @@ Això amaga la resta de HA, però no la bloqueja. Per entrar al perfil des del m
 
 - `adb reverse` només admet ports del mateix PC: per això l'script hi afegeix un reenviador TCP (`scripts/tcp-forward.py`). No el canvieu per un proxy HTTP: HA rebutja `X-Forwarded-For` de proxies no declarats.
 - El túnel va a uns 120 KB/s (mesurat el 2026-12-29). La primera càrrega és lenta; després hi ha la memòria cau.
-- L'script refà el túnel si es perd, a diferència de l'`adb reverse` manual de [HomeScreens](homescreens.md).
+- L'script refà el túnel si es perd.
 
 ## 3. Wi-Fi sense internet (pendent)
 
@@ -59,11 +59,3 @@ Això amaga la resta de HA, però no la bloqueja. Per entrar al perfil des del m
 Anoteu cada canvi a `frames/xoro/changes.jsonl` amb l'ordre per desfer-lo.
 
 **Rellotge i sessió:** el frontend de HA calcula la caducitat de la sessió amb l'hora del marc, que després d'un tall de llum pot tornar a gener. Proveu-ho: login, esperar més de 30 min, treure el corrent i engegar. Si demana login un altre cop i l'hora no es pot arreglar, l'alternativa és `trusted_networks` a `configuration.yaml`.
-
-## 4. Tornar a HomeScreens
-
-```bash
-docker compose -f services/homescreens/compose.yaml up -d
-adb reverse tcp:3000 tcp:3000
-adb shell am start -n local.homedashboard.kiosk/.MainActivity --es url "http://127.0.0.1:3000/display"
-```

@@ -5,7 +5,7 @@
 # periòdiques. En acabar escriu un SUMMARY.txt amb els valors mínims i el
 # nombre d'incidents.
 #
-# Criteris d'acceptació (vegeu docs/homescreens.md):
+# Criteris d'acceptació (vegeu docs/kiosk.md):
 #   - 0 morts del renderitzador (onRenderProcessGone) i 0 kills del LMK durant la nit
 #   - MemAvailable mínim ≥ 100 MB i sense tendència creixent del PSS del renderer
 #   - Les captures mostren la pàgina sencera (no en blanc)
@@ -14,7 +14,7 @@
 # Ús:
 #   scripts/soak.sh                              # 2 h, etiqueta automàtica
 #   scripts/soak.sh --minutes 30 --label baseline
-#   scripts/soak.sh --minutes 480 --label homescreens-night  # 8 h
+#   scripts/soak.sh --minutes 480 --label ha-night  # 8 h
 
 set -Eeuo pipefail
 
@@ -46,7 +46,7 @@ dependencies: ${DEPENDENCIES[*]}
 examples:
     ${SCRIPT_NAME}
     ${SCRIPT_NAME} --minutes 30 --label baseline
-    ${SCRIPT_NAME} --minutes 480 --label homescreens-night
+    ${SCRIPT_NAME} --minutes 480 --label ha-night
 
 EOM
 }

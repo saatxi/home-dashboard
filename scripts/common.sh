@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Llibreria compartida pels scripts (es carrega amb source, no s'executa).
-# Escriuen al dispositiu només harden.sh (pm disable/enable) i bootanimation.sh (install/remove);
+# Escriuen al dispositiu només harden.sh, bootanimation.sh i webview.sh (install/revert);
 # la resta (backup, identify, verify-backup, wsl-usb-check...) és de només lectura.
 # Cada script activa 'set -Eeuo pipefail' abans de carregar aquest fitxer.
 

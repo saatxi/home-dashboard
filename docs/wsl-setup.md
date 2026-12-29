@@ -1,6 +1,6 @@
 # Configuració de WSL2 per veure el marc per USB
 
-Provat sobre: Ubuntu 24.04, WSL2 kernel 6.18 (té `CONFIG_USBIP_VHCI_HCD=m`).
+Provat sobre: Ubuntu 22.04, WSL2 kernel 6.18 (té `CONFIG_USBIP_VHCI_HCD=m`).
 Dispositiu esperat: XORO CPF 10PF (Allwinner A133), USB `1f3a:1001`, ADB root d'origen.
 
 ## 1. Windows (PowerShell com a administrador)

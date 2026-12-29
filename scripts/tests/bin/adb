@@ -252,6 +252,16 @@ def main():
         else:
             sys.stderr.write(f"fake adb: pull: not found: {src}\n")
             sys.exit(1)
+    elif c == "reverse":
+        f = os.path.join(state, "reverse")
+        if args[1] == "--list":
+            if os.path.exists(f):
+                sys.stdout.write(open(f).read())
+        elif args[1] == "--remove":
+            if os.path.exists(f):
+                os.remove(f)
+        else:
+            open(f, "w").write(f"UsbFfs {args[1]} {args[2]}\n")
     elif c == "get-serialno":
         sys.stdout.write("FAKE123\n")
     elif c == "version":

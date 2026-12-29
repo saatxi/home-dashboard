@@ -335,7 +335,44 @@ group_soak() {
     unset SOAK_POLL_SECONDS
 }
 
-ALL_GROUPS=(help require_device common backup_verify backup_fail backup_interrupt harden bootanimation identify webview soak)
+free_port() { python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
+# wait_for <ordre...>: fins a 10 s
+wait_for() { local _; for _ in $(seq 50); do "$@" >/dev/null 2>&1 && return 0; sleep 0.2; done; return 1; }
+
+group_ha_tunnel() {
+    echo "== ha-tunnel"
+    fresh ht0; export FAKE_DEVICES=""
+    expect "ha-tunnel sense dispositiu" 1 -- "$S/ha-tunnel.sh"
+    fresh ht1; export FAKE_HARDWARE="altre"
+    expect "ha-tunnel identitat equivocada" 2 -- "$S/ha-tunnel.sh"
+
+    # Túnel sencer contra un servidor HTTP local
+    fresh ht2
+    local www="${WORK}/www" web_port tunnel_port web_pid tunnel_pid rc=0
+    mkdir -p "$www"; echo "hola-ha" >"${www}/prova.txt"
+    web_port="$(free_port)"; tunnel_port="$(free_port)"
+    python3 -m http.server "$web_port" --bind 127.0.0.1 --directory "$www" >/dev/null 2>&1 &
+    web_pid=$!
+    HA_HOST=127.0.0.1 HA_PORT="$web_port" TUNNEL_PORT="$tunnel_port" CHECK_SECONDS=1 \
+        "$S/ha-tunnel.sh" >"${WORK}/ht2.log" 2>&1 &
+    tunnel_pid=$!
+    check "ha-tunnel: crea l'adb reverse" wait_for test -f "${FAKE_STATE}/reverse"
+    check "ha-tunnel: reenvia fins al servidor" wait_for grep -q hola-ha <(curl -s --retry 5 --retry-connrefused "http://127.0.0.1:${tunnel_port}/prova.txt")
+    rm -f "${FAKE_STATE}/reverse"
+    check "ha-tunnel: refà un reverse perdut" wait_for test -f "${FAKE_STATE}/reverse"
+
+    # Amb el port ja ocupat, surt amb error
+    expect "ha-tunnel port ocupat" 1 -- env HA_HOST=127.0.0.1 HA_PORT="$web_port" TUNNEL_PORT="$web_port" "$S/ha-tunnel.sh"
+    has "ha-tunnel: missatge de port ocupat" "ocupat"
+
+    kill -TERM "$tunnel_pid"; wait "$tunnel_pid" || rc=$?
+    [ "$rc" -eq 143 ] && ok "ha-tunnel: TERM surt amb 143" || ko "ha-tunnel: TERM (rc=$rc)" "$(cat "${WORK}/ht2.log")"
+    check "ha-tunnel: en sortir treu el reverse" test ! -e "${FAKE_STATE}/reverse"
+    if curl -s -m 2 "http://127.0.0.1:${tunnel_port}/" >/dev/null; then ko "ha-tunnel: reenviador encara viu"; else ok "ha-tunnel: atura el reenviador"; fi
+    kill "$web_pid" 2>/dev/null; wait "$web_pid" 2>/dev/null
+}
+
+ALL_GROUPS=(help require_device common backup_verify backup_fail backup_interrupt harden bootanimation identify webview soak ha_tunnel)
 if [ "$#" -gt 0 ]; then groups=("$@"); else groups=("${ALL_GROUPS[@]}"); fi
 for g in "${groups[@]}"; do
     if declare -F "group_${g}" >/dev/null; then "group_${g}"; else echo "Grup desconegut: $g (grups: ${ALL_GROUPS[*]})"; exit 2; fi

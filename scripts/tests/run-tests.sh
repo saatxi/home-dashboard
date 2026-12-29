@@ -55,7 +55,8 @@ fresh() {
     rm -rf "$FAKE_STATE" "$OUTPUT_ROOT"
     mkdir -p "$OUTPUT_ROOT"
     unset ANDROID_SERIAL FAKE_DEVICES FAKE_HARDWARE FAKE_STREAM_MODE FAKE_STREAM_ONLY FAKE_REMOTE_HASH_BAD \
-        FAKE_PM_FAIL FAKE_NO_PERSIST FAKE_HOMES FAKE_INSTALLED FAKE_PARTS FAKE_ADB_HANG FAKE_PUSH_FAIL
+        FAKE_PM_FAIL FAKE_NO_PERSIST FAKE_HOMES FAKE_INSTALLED FAKE_PARTS FAKE_ADB_HANG FAKE_PUSH_FAIL \
+        FAKE_LOGCAT FAKE_KIOSK_PIDS
 }
 first_backup_dir() { local d; d="$(ls -d "$OUTPUT_ROOT"/backups/*/ | head -1)"; echo "${d%/}"; }
 no_partial() { [ -z "$(ls "$1"/*.partial 2>/dev/null)" ]; }
@@ -332,6 +333,30 @@ group_soak() {
     has "soak: SUMMARY conté resultat" "RESULTAT:"
     check "soak: PSS llegit del format d'Android 10" grep -q "PSS kiosk max: *44 MB" "${soak_dir}/SUMMARY.txt"
     check "soak: logcat només des de l'hora del marc" grep -q "logcat -T 11-14 12:00:00.000 -s HomeDashboard" "${FAKE_STATE}/calls.log"
+    check "soak: sense incidents el resultat és OK" grep -q "RESULTAT: OK" "${soak_dir}/SUMMARY.txt"
+
+    # Incidents: cadascun ha de fer fallar el resultat. Dues iteracions, amb un sleep curt en lloc de 30 s.
+    local fast_bin="${WORK}/fast-bin" old_path="$PATH"
+    mkdir -p "$fast_bin"
+    printf '#!/bin/sh\nexec /bin/sleep 0.5\n' >"${fast_bin}/sleep"
+    chmod +x "${fast_bin}/sleep"
+    export SOAK_POLL_SECONDS=30
+    PATH="${fast_bin}:${old_path}"
+    soak_incident() { # <nom> <text esperat al resum>
+        expect "soak $1: s'executa" 0 -- "$S/soak.sh" --minutes 1 --label "$1"
+        has "soak $1: detectat" "$2"
+        has "soak $1: el resultat és FAIL" "RESULTAT: FAIL"
+    }
+    fresh sk2; export FAKE_LOGCAT="W HomeDashboard: El procés de renderitzat ha mort (crash=true); recreo el WebView"
+    soak_incident renderitzador "morts del renderitzador: 1"
+    fresh sk3; export FAKE_LOGCAT="W HomeDashboard: Error carregant http://127.0.0.1:8123/: HTTP 502"
+    soak_incident carrega "errors de càrrega: 1"
+    fresh sk4; export FAKE_KIOSK_PIDS="100 200"
+    soak_incident reinici "1 reinicis, 0 mostres sense dades"
+    fresh sk5; export FAKE_KIOSK_PIDS="100 -"
+    soak_incident absent "0 reinicis, 1 mostres sense dades"
+    fresh sk6
+    PATH="$old_path"
     unset SOAK_POLL_SECONDS
 }
 

@@ -11,6 +11,8 @@ Estat a $FAKE_STATE (directori). Variables de control (totes opcionals):
   FAKE_HOMES        sortida de query-activities
   FAKE_INSTALLED    paquets instal.lats (defecte "com.example com.zeasn.frame")
   FAKE_ADB_HANG=1   'devices' penja
+  FAKE_LOGCAT       línies que escriu el logcat continu
+  FAKE_KIOSK_PIDS   PID del kiosk a cada 'dumpsys meminfo' ("1 2"; "-" = no hi és; repeteix l'últim)
 """
 import hashlib, json, os, re, sys, time
 
@@ -177,8 +179,16 @@ def sh(cmd):
                 "  WebView packages:\r\n"
                 "    Valid package com.android.webview (versionName: 74.0.3729.186, versionCode: 373018605, targetSdkVersion: 29)\r\n")
     elif parts[:2] == ["dumpsys", "meminfo"] and len(parts) == 3:
+        pids = os.environ.get("FAKE_KIOSK_PIDS", "1234").split()
+        f = os.path.join(state, "meminfo_calls")
+        n = int(open(f).read()) if os.path.exists(f) else 0
+        open(f, "w").write(str(n + 1))
+        pid = pids[min(n, len(pids) - 1)]
+        if pid == "-":
+            out("No process found for: local.homedashboard.kiosk\r\n")
+            return
         out("Applications Memory Usage (in Kilobytes):\r\n"
-            "** MEMINFO in pid 1234 [local.homedashboard.kiosk] **\r\n"
+            f"** MEMINFO in pid {pid} [local.homedashboard.kiosk] **\r\n"
             "                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap\r\n"
             "                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free\r\n"
             "                ------   ------   ------   ------   ------   ------   ------   ------\r\n"
@@ -195,6 +205,8 @@ def sh(cmd):
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
         f = os.path.join(state, "dev" + dst.replace("/", "_"))
         open(f, "wb").write(PNG_1X1)
+    elif cmd == "cat /proc/meminfo":
+        out("MemTotal:        1000000 kB\r\nMemAvailable:     350000 kB\r\n")
     elif parts[0] == "dumpsys" or parts[0] in ("settings", "cat", "head", "df", "ip", "ls", "for"):
         out(f"fake output of: {cmd}\r\n")
     else:
@@ -235,6 +247,9 @@ def main():
         # mode dump (-d) retorna buit i surt de seguida.
         if "-d" in args:
             sys.exit(0)
+        if os.environ.get("FAKE_LOGCAT"):
+            sys.stdout.write(os.environ["FAKE_LOGCAT"] + "\n")
+            sys.stdout.flush()
         # Mode continu: dormim fins que el senyal de kill ens mati.
         try:
             import signal

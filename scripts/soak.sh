@@ -6,7 +6,7 @@
 # nombre d'incidents.
 #
 # Criteris d'acceptació (vegeu docs/kiosk.md):
-#   - 0 morts del renderitzador (onRenderProcessGone) i 0 kills del LMK durant la nit
+#   - 0 morts del renderitzador, 0 reinicis del kiosk (canvis de PID) i 0 errors de càrrega
 #   - MemAvailable mínim ≥ 100 MB i sense tendència creixent del PSS del renderer
 #   - Les captures mostren la pàgina sencera (no en blanc)
 #   - Primer pintat ≤ 10 s (pageStarted → pageFinished)
@@ -128,6 +128,7 @@ main() {
     # Variables per al resum.
     local iter=0 total_iter=$(( (minutes * 60) / POLL_SECONDS ))
     local mem_min=999999 pss_max=0
+    local kiosk_pid="" last_pid="" n_restarts=0 n_missing=0
     local screenshot_counter=0
 
     while [ "$iter" -lt "$total_iter" ]; do
@@ -153,6 +154,15 @@ main() {
         pss_kb="$(printf '%s\n' "$meminfo_kiosk" | grep -oP '^\s*TOTAL(\s+PSS:)?\s+\K\d+' | head -1)" || pss_kb=0
         pss_kb="${pss_kb:-0}"
         if [ "$pss_kb" -gt "$pss_max" ]; then pss_max="$pss_kb"; fi
+
+        # PID del kiosk: si canvia, l'app ha mort i Android l'ha tornat a engegar.
+        kiosk_pid="$(printf '%s\n' "$meminfo_kiosk" | grep -oP 'MEMINFO in pid \K\d+' | head -1)" || kiosk_pid=""
+        if [ -z "$kiosk_pid" ]; then
+            n_missing=$(( n_missing + 1 ))
+        else
+            if [ -n "$last_pid" ] && [ "$kiosk_pid" != "$last_pid" ]; then n_restarts=$(( n_restarts + 1 )); fi
+            last_pid="$kiosk_pid"
+        fi
 
         # LMK.
         adb shell dumpsys activity lmk 2>/dev/null >"${sample_dir}/lmk.txt" || true
@@ -181,11 +191,11 @@ main() {
     kill "$logcat_pid" 2>/dev/null || true
     wait "$logcat_pid" 2>/dev/null || true
 
-    # Compta incidents del logcat.
+    # Compta incidents del logcat. Els textos són els que escriu MainActivity.java.
     local n_process_gone n_reload n_error
-    n_process_gone=$(grep -c 'onRenderProcessGone\|renderProcessGone' "$logcat_file" 2>/dev/null) || n_process_gone=0
+    n_process_gone=$(grep -c 'El procés de renderitzat ha mort' "$logcat_file" 2>/dev/null) || n_process_gone=0
     n_reload=$(grep -c 'reload ' "$logcat_file" 2>/dev/null) || n_reload=0
-    n_error=$(grep -c 'Error carregant\|Error loading' "$logcat_file" 2>/dev/null) || n_error=0
+    n_error=$(grep -c 'Error carregant' "$logcat_file" 2>/dev/null) || n_error=0
 
     # Escriu el resum.
     local summary="${out_dir}/SUMMARY.txt"
@@ -195,16 +205,28 @@ main() {
         printf 'end:   %s\n\n' "$(date -Iseconds)"
         printf 'MemAvailable min:    %d MB\n' "$(( mem_min / 1024 ))"
         printf 'PSS kiosk max:       %d MB\n' "$(( pss_max / 1024 ))"
-        printf 'onRenderProcessGone: %d\n' "$n_process_gone"
+        printf 'renderer deaths:     %d\n' "$n_process_gone"
+        printf 'kiosk restarts:      %d\n' "$n_restarts"
+        printf 'samples sense kiosk: %d\n' "$n_missing"
         printf 'reload events:       %d\n' "$n_reload"
         printf 'load errors:         %d\n' "$n_error"
         printf 'screenshots:         %d\n' "$screenshot_counter"
         printf '\nCriteris d acceptacio:\n'
         local ok=true
         if [ "$n_process_gone" -gt 0 ]; then
-            printf '  FAIL  renderProcessGone > 0 (%d)\n' "$n_process_gone"; ok=false
+            printf '  FAIL  morts del renderitzador: %d\n' "$n_process_gone"; ok=false
         else
-            printf '  OK    renderProcessGone = 0\n'
+            printf '  OK    cap mort del renderitzador\n'
+        fi
+        if [ "$(( n_restarts + n_missing ))" -gt 0 ]; then
+            printf '  FAIL  el kiosk ha mort o no es veia: %d reinicis, %d mostres sense dades\n' "$n_restarts" "$n_missing"; ok=false
+        else
+            printf '  OK    el kiosk no s ha reiniciat\n'
+        fi
+        if [ "$n_error" -gt 0 ]; then
+            printf '  FAIL  errors de càrrega: %d\n' "$n_error"; ok=false
+        else
+            printf '  OK    cap error de càrrega\n'
         fi
         if [ "$mem_min" -lt 102400 ]; then  # 100 MB en kB
             printf '  FAIL  MemAvailable min %d MB < 100 MB\n' "$(( mem_min / 1024 ))"; ok=false
@@ -214,7 +236,7 @@ main() {
         if [ "$ok" = true ]; then
             printf '\nRESULTAT: OK\n'
         else
-            printf '\nRESULTAT: FAIL - considereu scripts/webview.sh revert\n'
+            printf '\nRESULTAT: FAIL\n'
         fi
     } >"$summary"
 

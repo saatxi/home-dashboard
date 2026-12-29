@@ -16,5 +16,7 @@ __pycache__/
 *.jks
 *.keystore
 *.p12
+# Conté les entitats de casa
+/services/homeassistant/marc-fotos.yaml
 /services/homescreens/data/
 /services/homescreens/backgrounds/

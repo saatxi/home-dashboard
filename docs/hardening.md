@@ -42,6 +42,6 @@ Cada canvi, també els de `apply` i `revert`, s'afegeix com a línia JSON a `fra
 
 ## Pendent (no fet)
 
-- **`svc wifi disable` no sobreviu a un reinici**: la xarxa desada es reconnecta a cada arrencada, amb accés a internet si el router el dona. Ajornat. Wi-Fi només local, amb la sortida a internet bloquejada al router. **Ajornat** fins que hi hagi dashboard/kiosk amb la seva gestió de pantalla. Es farà amb la regla del router feta abans de connectar (MAC a `frames/xoro/SETUP.md`).
+- **`svc wifi disable` no sobreviu a un reinici**: la xarxa desada es reconnecta a cada arrencada, amb accés a internet si el router el dona. Ajornat. Wi-Fi només local, amb la sortida a internet bloquejada al router. Procediment a [homeassistant.md](homeassistant.md#3-wi-fi-sense-internet-pendent). Es farà amb la regla del router feta abans de connectar (MAC a `frames/xoro/SETUP.md`).
 - ADB per Wi-Fi (opcional): adbd root escoltaria a la LAN.
 - `su` setuid a `/system/xbin/su` (`-rwsr-sr-x`): treure'l requereix escriure a `/system`; decisió a part.

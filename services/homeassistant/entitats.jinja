@@ -1,0 +1,5 @@
+{#- Eines per a desenvolupadors > Plantilla: llista les entitats útils per dissenyar el dashboard, per àrees. -#}
+{%- set dominis = ['light','switch','cover','climate','fan','lock','media_player','scene','script','vacuum','alarm_control_panel','camera','weather','calendar','todo','person','binary_sensor','sensor'] -%}
+{%- for s in states | selectattr('domain', 'in', dominis) | sort(attribute='entity_id') if not is_hidden_entity(s.entity_id) and s.state != 'unavailable' %}
+{{ area_name(s.entity_id) or '-' }} | {{ s.entity_id }} | {{ s.name }} | {{ s.attributes.device_class | default('') }} {{ s.attributes.unit_of_measurement | default('') }}
+{%- endfor %}

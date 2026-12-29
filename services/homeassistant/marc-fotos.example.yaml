@@ -1,0 +1,87 @@
+# Exemple del dashboard del marc. Còpia de treball: marc-fotos.yaml (ignorat per git).
+#   cp services/homeassistant/marc-fotos.example.yaml services/homeassistant/marc-fotos.yaml
+# Canvieu-hi:
+#   - "Nom visible de l'usuari": el nom que es veu al perfil de l'usuari del marc, no el d'accés.
+#   - sensor.estacio_meteo_*: els sensors de la vostra estació (temperature, humidity, daily_max/min_temperature).
+#   - weather.home i todo.shopping_list, si es diuen diferent.
+# Necessita els mòduls Mushroom i kiosk-mode. Vegeu docs/homeassistant.md.
+kiosk_mode:
+  user_settings:
+  - users:
+    - Nom visible de l'usuari
+    kiosk: true
+    hide_dialog_header_action_items: true
+    hide_dialog_history_show_more: true
+    hide_dialog_logbook_show_more: true
+views:
+- title: Marc
+  path: marc
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: markdown
+      text_only: true
+      content: <center><font size="7"><big><big><big><b>{{ now().strftime('%H:%M') }}</b></big></big></big></font></center>
+      grid_options:
+        columns: 12
+        rows: auto
+    - type: markdown
+      text_only: true
+      content: '{% set dies = [''Dilluns'',''Dimarts'',''Dimecres'',''Dijous'',''Divendres'',''Dissabte'',''Diumenge''] %}{% set mesos = [''de gener'',''de febrer'',''de març'',''d’abril'',''de maig'',''de juny'',''de juliol'',''d’agost'',''de setembre'',''d’octubre'',''de novembre'',''de desembre''] %}<center><font size="5">{{ dies[now().weekday()] }}, {{ now().day }} {{ mesos[now().month - 1] }}</font></center>'
+      grid_options:
+        columns: 12
+        rows: auto
+    - type: weather-forecast
+      entity: weather.home
+      name: Previsió
+      forecast_type: daily
+      forecast_slots: 5
+      show_current: true
+      show_forecast: true
+      round_temperature: true
+      grid_options:
+        columns: 12
+        rows: auto
+    - type: custom:mushroom-template-card
+      entity: sensor.estacio_meteo_temperature
+      icon: mdi:thermometer
+      grid_options:
+        columns: 12
+      tap_action:
+        action: more-info
+      color: '{% set t = states(entity) | float(15) %}{{ ''blue'' if t < 8 else ''teal'' if t < 18 else ''amber'' if t < 28 else ''red'' }}'
+      primary: '{% set t = states(entity) %}{{ (t | replace(''.'', '','')) ~ '' °C a fora'' if is_number(t) else ''Exterior: sense dades'' }}'
+      secondary: '{% set p = ''sensor.estacio_meteo_'' %}Màx. {{ states(p ~ ''daily_max_temperature'') | replace(''.'', '','') }}° · Mín. {{ states(p ~ ''daily_min_temperature'') | replace(''.'', '','') }}° · Humitat {{ states(p ~ ''humidity'') | int(0) }}%'
+    - type: custom:mushroom-template-card
+      entity: sensor.sun_next_rising
+      primary: Sortida del sol
+      icon: mdi:weather-sunset-up
+      color: amber
+      grid_options:
+        columns: 6
+      tap_action:
+        action: none
+      secondary: '{% set t = states(entity) | as_datetime %}{{ (t | as_local).strftime(''%H:%M'') if t else ''—'' }}'
+    - type: custom:mushroom-template-card
+      entity: sensor.sun_next_setting
+      primary: Posta de sol
+      icon: mdi:weather-sunset-down
+      color: deep-orange
+      grid_options:
+        columns: 6
+      tap_action:
+        action: none
+      secondary: '{% set t = states(entity) | as_datetime %}{{ (t | as_local).strftime(''%H:%M'') if t else ''—'' }}'
+  - type: grid
+    cards:
+    - type: heading
+      heading: Llista de la compra
+      icon: mdi:cart
+    - type: todo-list
+      entity: todo.shopping_list
+      hide_section_headers: true
+      grid_options:
+        columns: 12
+        rows: auto

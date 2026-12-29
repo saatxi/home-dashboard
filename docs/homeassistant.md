@@ -13,7 +13,7 @@ HA escolta al **port 80** de `192.168.1.202`, no al 8123. Al marc fem servir la 
 
 1. *Configuració → Persones → Usuaris*: usuari `marc-fotos`, **sense** permisos d'administrador i amb accés només des de la xarxa local.
 2. *Configuració → Taulers*: dashboard nou des de zero, amb URL `marc-fotos`.
-3. A l'editor del dashboard, *Editor de configuració en brut*: enganxeu-hi `services/homeassistant/marc-fotos.yaml` (ignorat per git, perquè conté les entitats de casa).
+3. A l'editor del dashboard, *Editor de configuració en brut*: enganxeu-hi `services/homeassistant/marc-fotos.yaml`. Està ignorat per git perquè conté les entitats de casa: creeu-lo a partir de [marc-fotos.example.yaml](../services/homeassistant/marc-fotos.example.yaml). És una còpia; si editeu el dashboard des de HA, no s'actualitza sol.
 
 Per saber quines entitats hi ha, enganxeu [entitats.jinja](../services/homeassistant/entitats.jinja) a *Eines per a desenvolupadors → Plantilla*.
 

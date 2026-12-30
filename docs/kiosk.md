@@ -48,4 +48,4 @@ El resultat va a `diagnostics/soak-<data>-<etiqueta>/`. Criteris:
 
 El `SUMMARY.txt` els comprova. A mà cal mirar que les captures mostrin la pàgina sencera i amb dades actuals, i que el PSS no creixi.
 
-Amb el WebView 156, les proves de novembre de 2026 amb altres dashboards (fins a 8 h) no van tenir cap mort: `MemAvailable` mínim de 323 MB i PSS màxim de 318 MB. Amb Home Assistant, la prova de 2 h del 2026-12-29 (kiosk 0.3) tampoc: `MemAvailable` mínim de 341 MB i PSS estable, amb un màxim de 270 MB. Falta la de 8 h.
+Amb el WebView 156, les proves de novembre de 2026 amb altres dashboards (fins a 8 h) no van tenir cap mort: `MemAvailable` mínim de 323 MB i PSS màxim de 318 MB. Amb Home Assistant, la prova de 2 h del 2026-12-29 (kiosk 0.3) tampoc: `MemAvailable` mínim de 341 MB i PSS estable, amb un màxim de 270 MB. La de 8 h de la nit del 29 al 30, ja amb el kiosk 0.4, també ha passat: mínim de 319 MB, PSS màxim de 277 MB i cap incident.
